@@ -59,12 +59,13 @@ Admin 负责整个系统的配置与治理，主要能力包括：
 
 ### 4.2 User
 
-普通用户的核心入口是 Discover。其主要能力包括：
+普通用户的核心入口是个人 Agent 对应的聊天主页。其主要能力包括：
 
 - 登录并访问自己的工作区
+- 与个人 Agent 直接对话
 - 查看由个人 Agent 预先生成的 Discover dashboard
 - 基于 dashboard 继续提问和分析
-- 查看个人相关的数据、任务和内容
+- 查看个人最近会话，并切换到被授权的其他 Agent
 
 ## 5. 核心业务对象
 
@@ -107,7 +108,7 @@ Discover Brief 是用户每天上班前由个人 Agent 预先生成的一份 AI 
 
 ### 6.1 Discover 的定位
 
-Discover 是普通用户登录后的核心页面，也是 Clawfront 用户侧的主要入口。
+Discover 是普通用户工作区中的核心功能页面之一，但不是登录后的默认首屏。
 
 它不是传统 BI dashboard，而是一个由 AI Agent 预先生成的“企业情报与工作建议首页”。
 
@@ -123,7 +124,18 @@ Discover 需要帮助用户在最短时间内回答以下问题：
 - 哪些机会值得行动
 - 如果继续追问，应该从哪里展开
 
-### 6.3 Discover 的交互风格
+### 6.3 首页与 Discover 的关系
+
+Clawfront 的默认首页应与 Perplexity 一样，进入系统后直接落到当前用户主 Agent 的 chatbot 页面。
+
+也就是说：
+
+- 首页默认是 Chat
+- Discover 是左侧菜单中的一个重要功能入口
+- 用户可以在 Chat 与 Discover 之间自然切换
+- Discover 中的内容应支持继续追问，并回到当前 Agent 的对话上下文
+
+### 6.4 Discover 的交互风格
 
 Discover 页面整体结构参考 [Perplexity](https://www.perplexity.ai/)，但目标不是做搜索引擎，而是做企业场景的 AI 工作首页。
 
@@ -139,16 +151,39 @@ Discover 页面整体结构参考 [Perplexity](https://www.perplexity.ai/)，但
 
 ## 7.1 普通用户左侧导航
 
-普通用户登录后，左侧导航建议尽量简洁。MVP 建议包括：
+普通用户左侧栏应分为上下两个区域。
 
+### 上半部分：功能菜单
+
+功能菜单建议包含：
+
+- New Thread
+- History
 - Discover
-- Chat
-- Profile
+- 当前用户被允许使用的其他 Agent
 
-后续可扩展：
+其中：
 
-- Tasks
-- Sources
+- `New Thread` 用于开启当前 Agent 的新会话
+- `History` 用于查看完整历史会话列表
+- `Discover` 用于进入当前用户的每日工作情报页面
+- `其他 Agent` 用于切换到当前用户有权限访问的其他 Agent 工作区
+
+### 下半部分：Recent Chat
+
+左侧栏下半部分用于展示最近会话列表，形态上应接近 Perplexity 的 recent chats。
+
+建议每条 recent chat 至少展示：
+
+- 会话标题
+- 最近更新时间
+- 所属 Agent（当用户可访问多个 Agent 时）
+
+默认点击后进入对应会话上下文。
+
+### 首页默认行为
+
+用户登录并打开 Clawfront 首页时，应直接进入当前用户主 Agent 的聊天页面，而不是先进入 Discover 或管理页。
 
 ## 7.2 Discover 主页面结构
 
@@ -279,6 +314,24 @@ Admin 登录后可见的主导航建议包括：
 - 失败重试
 - 最近结果
 
+## 10.5 用户侧工作区补充说明
+
+用户侧工作区采用接近 Perplexity 的布局模式：
+
+- 左侧为导航与 recent chats
+- 主区域为当前 Agent 的聊天内容或 Discover 内容
+
+当用户位于默认首页时：
+
+- 主区域展示当前用户主 Agent 的聊天界面
+- 聊天输入框是页面核心交互入口
+- 历史线程可从左侧 recent chats 和 history 进入
+
+当用户切换到其他被授权 Agent 时：
+
+- 页面主体切换为该 Agent 的聊天工作区
+- recent chat 可按当前 Agent 或全局授权范围展示，具体交互可在后续设计中确定
+
 ## 11. 建议的数据模型
 
 MVP 阶段建议包含以下核心实体：
@@ -315,7 +368,21 @@ MVP 阶段建议包含以下核心实体：
 2. Clawfront Backend / BFF
 3. OpenClaw
 
-### 12.1 Clawfront Web
+## 12.1 技术选型基线
+
+当前阶段的技术基线明确如下：
+
+- 前端页面使用 React 实现
+- 服务端使用 TypeScript 实现
+- 数据库使用 PostgreSQL
+
+这意味着 Clawfront 的整体实现方向是：
+
+- Web UI：React
+- Backend / BFF：TypeScript
+- Primary Database：PostgreSQL
+
+### 12.2 Clawfront Web
 
 负责：
 
@@ -323,7 +390,13 @@ MVP 阶段建议包含以下核心实体：
 - Discover 展示
 - 管理后台交互
 
-### 12.2 Clawfront Backend / BFF
+建议定位：
+
+- 使用 React 构建用户侧和管理侧页面
+- 承载 Discover、Chat、Profile 以及 Admin 后台
+- 通过 Clawfront Backend / BFF 访问业务数据和 OpenClaw 能力
+
+### 12.3 Clawfront Backend / BFF
 
 负责：
 
@@ -334,7 +407,26 @@ MVP 阶段建议包含以下核心实体：
 - 调度 Discover job
 - 审计、日志聚合和权限控制
 
-### 12.3 OpenClaw
+建议定位：
+
+- 使用 TypeScript 构建服务端能力
+- 对外提供 Web 所需的业务 API
+- 作为 Clawfront 与 OpenClaw 之间的受控中间层
+
+### 12.4 Database
+
+数据库采用 PostgreSQL，作为 Clawfront 的主业务数据库。
+
+建议由 PostgreSQL 持久化以下核心数据：
+
+- 用户、组织、角色
+- Agent 映射关系
+- 模型定义与分配策略
+- 用户关注事项
+- Discover 生成任务与产出结果
+- 审计日志与关键操作记录
+
+### 12.5 OpenClaw
 
 负责：
 
@@ -343,7 +435,7 @@ MVP 阶段建议包含以下核心实体：
 - 工具执行
 - 会话与运行时事件
 
-### 12.4 为什么不建议纯前端直连 OpenClaw
+### 12.6 为什么不建议纯前端直连 OpenClaw
 
 如果 Clawfront 直接从浏览器访问 OpenClaw API，会带来以下问题：
 
@@ -366,6 +458,9 @@ MVP 阶段建议包含以下核心实体：
 - 用户与 OpenClaw Agent 绑定
 - 模型定义与分配
 - 用户关注事项配置
+- 首页默认进入主 Agent 聊天页
+- 左侧功能菜单与 recent chats
+- 用户切换被授权 Agent
 - 每日 Discover 预生成
 - Perplexity 风格的 Discover 首页
 - 基于 Discover 的继续追问
@@ -388,8 +483,9 @@ MVP 阶段建议包含以下核心实体：
 其中：
 
 - Admin 负责治理用户、Agent、模型和生成规则
-- User 主要通过 Discover 消费由个人 Agent 预生成的每日工作情报
-- Discover 是用户侧的首页和核心价值点
+- User 默认进入个人 Agent 的聊天主页
+- Discover 是用户侧最重要的功能页面之一，由个人 Agent 每日预生成
+- 用户侧整体交互风格应接近 Perplexity，包括左侧菜单和 recent chats
 
 ## 15. 下一步建议
 
@@ -399,4 +495,4 @@ MVP 阶段建议包含以下核心实体：
 2. Discover 页面线框稿
 3. 数据库 ER 草图
 4. Clawfront Backend 与 OpenClaw 的 API 边界
-5. MVP 技术选型与目录结构
+5. 基于 React + TypeScript + PostgreSQL 的 MVP 技术方案与目录结构
